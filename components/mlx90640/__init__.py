@@ -12,6 +12,7 @@ from pathlib import Path
 import esphome.codegen as cg
 from esphome.components import i2c, sensor
 import esphome.config_validation as cv
+from esphome.core import CORE
 from esphome.core.entity_helpers import setup_entity
 import esphome.final_validate as fv
 from esphome.const import (
@@ -29,9 +30,11 @@ DEPENDENCIES = ["i2c", "esp32"]
 
 
 def AUTO_LOAD(config=None):
-    # A falsy config is a tooling probe for the full set.
+    # A falsy config is a tooling probe for the full set. web_server_base is only
+    # added for an explicit `web_ui: true`; by default the page uses a web server
+    # the config already has (see _resolve_web_ui) and never starts one itself.
     loads = ["sensor"]
-    if not config or config.get(CONF_WEB_UI, True):
+    if not config or config.get(CONF_WEB_UI) is True:
         loads.append("web_server_base")
     if not config or CONF_CAMERA in config:
         loads.append("camera")
@@ -156,8 +159,10 @@ CONFIG_SCHEMA = cv.All(
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(MLX90640Component),
-            # Heatmap page and data endpoints under /thermal (uses the web server on port 80)
-            cv.Optional(CONF_WEB_UI, default=True): cv.boolean,
+            # Heatmap page and data endpoints under /thermal. Omitted: served only when
+            # the config already has a web server (web_server, captive_portal, ...).
+            # true: adds one just for the page. false: never served.
+            cv.Optional(CONF_WEB_UI): cv.boolean,
             # Defaults; the matching select/number entities (if configured)
             # override these with their saved values.
             cv.Optional(CONF_REFRESH_RATE, default="4Hz"): cv.enum(
@@ -177,7 +182,19 @@ CONFIG_SCHEMA = cv.All(
     .extend(i2c.i2c_device_schema(0x33)),
     # Oldest release with the entity/camera/web server APIs used here
     cv.require_esphome_version(2026, 8, 0),
+    lambda config: _resolve_web_ui(config),
 )
+
+
+def _resolve_web_ui(config):
+    """Default web_ui to whether the config already runs a web server.
+
+    Statically loaded components (web_server, captive_portal, ...) are known at
+    this point; ours is only added later, for an explicit `web_ui: true`.
+    """
+    if CONF_WEB_UI not in config:
+        config[CONF_WEB_UI] = "web_server_base" in CORE.loaded_integrations
+    return config
 
 
 def _final_validate(config):

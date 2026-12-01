@@ -1,4 +1,4 @@
-# CI build without the web UI and camera (checks the optional code paths compile).
+# CI build without a web server or camera (checks the optional code paths compile).
 esphome:
   name: mlx90640-minimal
 
@@ -27,7 +27,7 @@ i2c:
   frequency: 400kHz
 
 mlx90640:
-  web_ui: false
+  # No web server in this config, so the web UI is left out automatically.
   max_temperature:
     name: "Max Temperature"
 

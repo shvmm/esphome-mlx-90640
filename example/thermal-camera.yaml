@@ -34,7 +34,8 @@ wifi:
 captive_portal:
 
 # Optional: the normal ESPHome page at http://<device>/. The heatmap at
-# /thermal works with or without it.
+# /thermal is served whenever the device has a web server (this one, or the
+# captive portal's); without one the sensors and camera entity work on their own.
 web_server:
   port: 80
   version: 3
