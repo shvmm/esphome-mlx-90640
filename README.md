@@ -64,7 +64,7 @@ mlx90640:
 | `resolution` | `18` | ADC resolution: `16`–`19` bits |
 | `emissivity` | `0.95` | Default emissivity |
 | `update_interval` | `10s` | How often the sensors are published. The heatmap and camera always run at the full rate. |
-| `web_ui` | `true` | Serve the heatmap page and data endpoints under `/thermal`. Set to `false` for Home Assistant-only devices; the web server is then not included. |
+| `web_ui` | automatic | Serve the heatmap page and data endpoints under `/thermal`. By default they're served only when the config already has a web server (`web_server`, `captive_portal`, ...), and the component never starts one itself. `true` adds a web server just for the page; `false` never serves it. |
 | `camera` | – | Adds the camera entity (see below) |
 | `min_temperature`, `max_temperature`, `mean_temperature`, `center_temperature`, `ambient_temperature`, `frame_rate`, `supply_voltage`, `bad_pixels`, `i2c_errors` | – | Optional sensors (all normal sensor options apply) |
 
@@ -103,7 +103,9 @@ select:
 
 ## Web endpoints
 
-These are served when `web_ui: true`. If `web_server:` has `auth:` set, it protects them too.
+These are served when the device has a web server (`web_server`, `captive_portal`, ...) or `web_ui: true` is set. Without one, the sensors, settings entities and camera entity work on their own and nothing listens on port 80. If `web_server:` has `auth:` set, it protects these endpoints too.
+
+To show the image on the device itself (for example an LVGL display), call `copy_display_frame(float *dst)` on the component from a lambda. It copies the 768 temperatures in display orientation, with mirror and rotate applied.
 
 | Endpoint | Description |
 |----------|-------------|
